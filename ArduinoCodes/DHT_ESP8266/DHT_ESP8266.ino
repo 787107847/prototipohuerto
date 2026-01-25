@@ -1,121 +1,143 @@
-#include <ESP8266WiFi.h>
-#include <DHT.h>
-#include <WiFiClientSecure.h>
-const char* ssid = "";
-const char* password = "";
-const char*  server = "ecofloat.space";
-WiFiClient client;
-WiFiClientSecure client2;
-#define DHTPIN 4      // Pin D4 en NodeMCU (equivalente a GPIO 2)
-#define DHTTYPE DHT11 // Definición del tipo de sensor DHT11
-DHT dht(DHTPIN, DHTTYPE);
+#include "esp_camera.h"
+#include <WiFi.h>
+#include <WebServer.h>
 
-const char* test_root_ca= \
-"-----BEGIN CERTIFICATE-----\n" \
-"MIIFADCCA+igAwIBAgISA7dm+uBgn7n6Amb3VG2BPr0UMA0GCSqGSIb3DQEBCwUA\n" \
-"MDMxCzAJBgNVBAYTAlVTMRYwFAYDVQQKEw1MZXQncyBFbmNyeXB0MQwwCgYDVQQD\n" \
-"EwNSMTAwHhcNMjQwODMxMTYxMzMyWhcNMjQxMTI5MTYxMzMxWjAZMRcwFQYDVQQD\n" \
-"Ew5lY29mbG9hdC5zcGFjZTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEB\n" \
-"AMNxLBgF/qpPyzbT18dkj3xaQlHGuztGnqkUOXgEbE7VISBRrwCLbb5jBuAQ5xVf\n" \
-"gTK9t/Ysr2pWK0kVvYj+jrTCT3KVypZvPS+Rmn0y2xOPlr4fgW3e4gr4AvmthB3L\n" \
-"C/fbKREJGKLdBuB3OiGHjXj2t1s45xwom458Pj0P97Nb9XJqecEAmzK7GUkzV3HE\n" \
-"cxtz4EPuXTeSbQs91v894nlaZHmw2rVMat60bZ0KbbDqxUCpcxrADwkyKULWtJwP\n" \
-"jyoL/Et3UUMuKQocH4NNdSnSv1b34fk4M6qUH5Ee94XfMnFDpNlTRIfnbJbC6gqK\n" \
-"slWYjBH4nRtnN0HxcKCSm3ECAwEAAaOCAiYwggIiMA4GA1UdDwEB/wQEAwIFoDAd\n" \
-"BgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIwDAYDVR0TAQH/BAIwADAdBgNV\n" \
-"HQ4EFgQUZSVMXWt7QikwzNwwtyBv2pl+kqkwHwYDVR0jBBgwFoAUu7zDR6XkvKnG\n" \
-"w6RyDBCNojXhyOgwVwYIKwYBBQUHAQEESzBJMCIGCCsGAQUFBzABhhZodHRwOi8v\n" \
-"cjEwLm8ubGVuY3Iub3JnMCMGCCsGAQUFBzAChhdodHRwOi8vcjEwLmkubGVuY3Iu\n" \
-"b3JnLzAtBgNVHREEJjAkgg5lY29mbG9hdC5zcGFjZYISd3d3LmVjb2Zsb2F0LnNw\n" \
-"YWNlMBMGA1UdIAQMMAowCAYGZ4EMAQIBMIIBBAYKKwYBBAHWeQIEAgSB9QSB8gDw\n" \
-"AHcASLDja9qmRzQP5WoC+p0w6xxSActW3SyB2bu/qznYhHMAAAGRqWwmagAABAMA\n" \
-"SDBGAiEAmQOKMwLREDrI2PdWOZ0WI1tU28oSLtY/bWw7/oolsVMCIQC8er+cj4vr\n" \
-"Id1tetpFq0PbQxCsiU7u4EkS08PQXWz8igB1AN/hVuuqBa+1nA+GcY2owDJOrlbZ\n" \
-"bqf1pWoB0cE7vlJcAAABkalsJ2IAAAQDAEYwRAIgaso9+rE5qlK5dey+9TTxZ1NM\n" \
-"UTpQc7IIfiUJ7y3XDokCIGePmdNC/+bBIQljfbZ5RPQzzGx+P1vNu/4LYpLR32Rg\n" \
-"MA0GCSqGSIb3DQEBCwUAA4IBAQAWmrDInowb3kNTijLglxOuVKYhvhZnGgH7MaXT\n" \
-"+Af+qtVRvvLv2zjNaCKeWwEXqmaSbed+xL9MTgNOXAzUTuI+v/Pabl75WMBg9W5/\n" \
-"13gPf9w4HyWfv2Cq2oKp/vrN0y0C7uh7hK3uQeEkcMH/dr7LpeHdtQwGJo3y55U0\n" \
-"fOolelfItJM9qRXlWZ+ttf4Td854Nn/lzgK4tE9Ikc9fUGQWX3MFj+ZRPoc5fWrw\n" \
-"Ob8XzNfBpnxfCgFGz4zi2a8hagt4GDGwSJKdNDwYVI6HM30GdqlALhNHOqZ2l2y3\n" \
-"IGIpyH142aE/3hEBiHliobrhRyNBy4cOjqSBRa28/Fo4ojOg\n" \
-"-----END CERTIFICATE-----\n";
+// 📶 CONFIGURA TU RED WiFi
+const char* ssid = "Luismi";
+const char* password = "787107847";
 
+// 📷 CONFIGURACIÓN DE PINES PARA GOOUUU ESP32-S3-CAM
+#define PWDN_GPIO_NUM    -1
+#define RESET_GPIO_NUM   -1
+#define XCLK_GPIO_NUM    15
+#define SIOD_GPIO_NUM    4
+#define SIOC_GPIO_NUM    5
+
+#define Y9_GPIO_NUM      16
+#define Y8_GPIO_NUM      17
+#define Y7_GPIO_NUM      18
+#define Y6_GPIO_NUM      12
+#define Y5_GPIO_NUM      10
+#define Y4_GPIO_NUM      8
+#define Y3_GPIO_NUM      9
+#define Y2_GPIO_NUM      11
+#define VSYNC_GPIO_NUM   6
+#define HREF_GPIO_NUM    7
+#define PCLK_GPIO_NUM    13
+
+WebServer server(80);
+
+// --- Función para mostrar video en vivo ---
+void handle_jpg_stream() {
+  WiFiClient client = server.client();
+  String response = "HTTP/1.1 200 OK\r\n";
+  response += "Content-Type: multipart/x-mixed-replace; boundary=frame\r\n\r\n";
+  server.sendContent(response);
+
+  while (client.connected()) {
+    camera_fb_t *fb = esp_camera_fb_get();
+    if (!fb) {
+      Serial.println("Error obteniendo frame");
+      continue;
+    }
+
+    String part = "--frame\r\nContent-Type: image/jpeg\r\n\r\n";
+    server.sendContent(part);
+    client.write(fb->buf, fb->len);
+    server.sendContent("\r\n");
+
+    esp_camera_fb_return(fb);
+    delay(50);
+  }
+}
+
+// Página principal simple con la vista del stream
+void handle_root() {
+  String html = "<html><head><title>ESP32-S3-CAM Stream</title></head><body>";
+  html += "<center><h2>Goouuu ESP32-S3-CAM Streaming</h2>";
+  html += "<img src='/stream' width='640'></center>";
+  html += "</body></html>";
+  server.send(200, "text/html", html);
+}
+
+// Inicializa el servidor HTTP
+void startCameraServer() {
+  server.on("/", handle_root);
+  server.on("/stream", handle_jpg_stream);
+  server.begin();
+  Serial.println("Servidor HTTP iniciado");
+}
 
 void setup() {
-  Serial.begin(9600);
-  // put your setup code here, to run once:
-  WiFi.begin(ssid,password);
-  while(WiFi.status() !=WL_CONNECTED) delay(500);
-  
-
-  Serial.println("DHT TEST PROGRAM ");
+  Serial.begin(115200);
+  Serial.setDebugOutput(true);
   Serial.println();
-  Serial.println("Type,\tstatus,\tHumidity (%),\tTemperature (C)");
-  dht.begin();
+  Serial.println("🚀 Iniciando cámara Goouuu ESP32-S3-CAM...");
 
+  // Configuración de la cámara
+  camera_config_t config;
+  config.ledc_channel = LEDC_CHANNEL_0;
+  config.ledc_timer = LEDC_TIMER_0;
+  config.pin_d0 = Y2_GPIO_NUM;
+  config.pin_d1 = Y3_GPIO_NUM;
+  config.pin_d2 = Y4_GPIO_NUM;
+  config.pin_d3 = Y5_GPIO_NUM;
+  config.pin_d4 = Y6_GPIO_NUM;
+  config.pin_d5 = Y7_GPIO_NUM;
+  config.pin_d6 = Y8_GPIO_NUM;
+  config.pin_d7 = Y9_GPIO_NUM;
+  config.pin_xclk = XCLK_GPIO_NUM;
+  config.pin_pclk = PCLK_GPIO_NUM;
+  config.pin_vsync = VSYNC_GPIO_NUM;
+  config.pin_href = HREF_GPIO_NUM;
+  config.pin_sscb_sda = SIOD_GPIO_NUM;
+  config.pin_sscb_scl = SIOC_GPIO_NUM;
+  config.pin_pwdn = PWDN_GPIO_NUM;
+  config.pin_reset = RESET_GPIO_NUM;
 
+  config.xclk_freq_hz = 20000000;
+  config.frame_size = FRAMESIZE_VGA;
+  config.pixel_format = PIXFORMAT_JPEG;
+
+  if (psramFound()) {
+    config.fb_location = CAMERA_FB_IN_DRAM;
+    config.jpeg_quality = 15;
+    config.fb_count = 1;
+  } else {
+    config.fb_location = CAMERA_FB_IN_DRAM;
+    config.jpeg_quality = 15;
+    config.fb_count = 1;
+  }
+
+  // Inicializa la cámara
+  esp_err_t err = esp_camera_init(&config);
+  if (err != ESP_OK) {
+    Serial.printf("❌ Error al inicializar cámara: 0x%x\n", err);
+    if (err == 0x106) {
+      Serial.println("⚠️ Posible error de mapeo de pines o cámara desconectada.");
+    }
+    return;
+  }
+
+  Serial.println("✅ Cámara inicializada correctamente");
+
+  // Conexión WiFi
+  WiFi.begin(ssid, password);
+  Serial.print("🔗 Conectando a WiFi");
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+  Serial.println("");
+  Serial.println("✅ WiFi conectado!");
+  Serial.print("🌐 Dirección IP: ");
+  Serial.println(WiFi.localIP());
+
+  // Iniciar servidor
+  startCameraServer();
+  Serial.printf("📸 Abre en tu navegador: http://%s\n", WiFi.localIP().toString().c_str());
 }
 
 void loop() {
-  // put your main code here, to run repeatedly:
-    delay(20000);
-  // Lee la humedad y la temperatura
-  float h = dht.readHumidity();
-  float t = dht.readTemperature();
-
-  // Revisa si alguna lectura falló e imprime un mensaje de error
-  if (isnan(h) || isnan(t)) {
-    Serial.print("DHT11, \t");
-    Serial.println("Failed to read from DHT sensor!");
-    return;
- }
-     // Imprime los valores leídos
-  Serial.print("DHT11, \t");
-  Serial.print("OK,\t");
-  Serial.print(h);
-  Serial.print(",\t");
-  Serial.println(t);
-
-
-
-String postData = "temperatura=" + String(t) + "&humedad=" + String(h); 
-  X509List cert(test_root_ca);
-  client2.setInsecure();
-  //client2.setTrustAnchors(&cert);
-  //client2.setCertificate(test_client_cert); // for client verification
-  //client2.setPrivateKey(test_client_key);	// for client verification
-if (!client2.connect(server, 443)) {
-  Serial.println("No se pudo realizar la conexión segura");
-} else {
-  // Make a HTTP POST request:
-  client2.println("POST /test_data.php HTTP/1.1");  // Cambia '/ruta/del/api' a la ruta correcta
-  client2.println("Host: ecofloat.space");      // Cambia 'www.tuservidor.com' por el servidor real
-  client2.println("User-Agent: Arduino/1.0");
-  client2.println("Connection: close");
-  client2.println("Content-Type: application/x-www-form-urlencoded");
-  client2.print("Content-Length: ");
-  client2.println(postData.length());
-  client2.println(); // Línea en blanco que indica el fin de los headers
-  client2.println(postData); // Enviamos los datos de la temperatura y humedad
-
-  // Esperar respuesta del servidor:
-  while (client2.connected()) {
-    String line = client2.readStringUntil('\n');
-    if (line == "\r") {
-      Serial.println("headers received");
-      break;
-    }
-  }
-
-  // Leer la respuesta del servidor:
-  while (client2.available()) {
-    char c = client2.read();
-    Serial.write(c);
-  }
-
-  client2.stop();  // Finalizar la conexión
-}
-
-   
+  server.handleClient();
 }

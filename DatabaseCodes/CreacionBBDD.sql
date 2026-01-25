@@ -1,3 +1,107 @@
+-- ===============================
+-- TABLA: regiones
+-- ===============================
+DROP TABLE IF EXISTS `regiones`;
+
+CREATE TABLE `regiones` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `region` varchar(64) NOT NULL,
+  `abreviatura` varchar(4) NOT NULL,
+  `capital` varchar(64) NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=MyISAM AUTO_INCREMENT=16 DEFAULT CHARSET=utf8;
+
+INSERT INTO `regiones` (`id`,`region`,`abreviatura`,`capital`) VALUES
+(1,'Arica y Parinacota','AP','Arica'),
+(2,'Tarapacá','TA','Iquique'),
+(3,'Antofagasta','AN','Antofagasta'),
+(4,'Atacama','AT','Copiapó'),
+(5,'Coquimbo','CO','La Serena'),
+(6,'Valparaiso','VA','Valparaíso'),
+(7,'Metropolitana de Santiago','RM','Santiago'),
+(8,'Libertador General Bernardo OHiggins','OH','Rancagua'),
+(9,'Maule','MA','Talca'),
+(10,'Ñuble','NB','Chillán'),
+(11,'Biobío','BI','Concepción'),
+(12,'La Araucanía','IAR','Temuco'),
+(13,'Los Ríos','LR','Valdivia'),
+(14,'Los Lagos','LL','Puerto Montt'),
+(15,'Aysén del General Carlos Ibáñez del Campo','AI','Coyhaique'),
+(16,'Magallanes y de la Antártica Chilena','MG','Punta Arenas');
+
+-- ===============================
+-- TABLA: provincias
+-- ===============================
+DROP TABLE IF EXISTS `provincias`;
+
+CREATE TABLE `provincias` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `provincia` varchar(64) NOT NULL,
+  `region_id` int(11) NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=MyISAM AUTO_INCREMENT=56 DEFAULT CHARSET=utf8;
+
+INSERT INTO `provincias` (`id`,`provincia`,`region_id`) VALUES
+(1,'Arica',1),
+(2,'Parinacota',1),
+(3,'Iquique',2),
+(4,'El Tamarugal',2),
+(5,'Tocopilla',3),
+(6,'El Loa',3),
+(7,'Antofagasta',3),
+(8,'Chañaral',4),
+(9,'Copiapó',4),
+(10,'Huasco',4),
+(11,'Elqui',5),
+(12,'Limarí',5),
+(13,'Choapa',5),
+(14,'Petorca',6),
+(15,'Los Andes',6),
+(16,'San Felipe de Aconcagua',6),
+(17,'Quillota',6),
+(18,'Valparaiso',6),
+(19,'San Antonio',6),
+(20,'Isla de Pascua',6),
+(21,'Marga Marga',6),
+(22,'Chacabuco',7),
+(23,'Santiago',7),
+(24,'Cordillera',7),
+(25,'Maipo',7),
+(26,'Melipilla',7),
+(27,'Talagante',7),
+(28,'Cachapoal',8),
+(29,'Colchagua',8),
+(30,'Cardenal Caro',8),
+(31,'Curicó',9),
+(32,'Talca',9),
+(33,'Linares',9),
+(34,'Cauquenes',9),
+(35,'Diguillín',10),
+(36,'Itata',10),
+(37,'Punilla',10),
+(38,'Bio Bío',11),
+(39,'Concepción',11),
+(40,'Arauco',11),
+(41,'Malleco',12),
+(42,'Cautín',12),
+(43,'Valdivia',13),
+(44,'Ranco',13),
+(45,'Osorno',14),
+(46,'Llanquihue',14),
+(47,'Chiloé',14),
+(48,'Palena',14),
+(49,'Coyhaique',15),
+(50,'Aysén',15),
+(51,'General Carrera',15),
+(52,'Capitán Prat',15),
+(53,'Última Esperanza',16),
+(54,'Magallanes',16),
+(55,'Tierra del Fuego',16),
+(56,'Antártica Chilena',16);
+
+-- ===============================
+-- TABLA: comunas
+-- ===============================
 DROP TABLE IF EXISTS `comunas`;
 
 CREATE TABLE `comunas` (
@@ -342,7 +446,7 @@ VALUES
 	(331,'Río Ibáñez',51),
 	(332,'Chile Chico',51),
 	(333,'Cochrane',52),
-	(334,'O\'Higgins',52),
+	(334,'OHiggins',52),
 	(335,'Tortel',52),
 	(336,'Natales',53),
 	(337,'Torres del Paine',53),
@@ -356,126 +460,51 @@ VALUES
 	(345,'Cabo de Hornos',56),
 	(346,'Antártica',56);
 
-	
-DROP TABLE IF EXISTS `provincias`;
-
-CREATE TABLE `provincias` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `provincia` varchar(64) NOT NULL,
-  `region_id` int(11) NOT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=MyISAM AUTO_INCREMENT=54 DEFAULT CHARSET=utf8;
-
-INSERT INTO `provincias` (`id`,`provincia`,`region_id`)
-VALUES
-	(1,'Arica',1),
-	(2,'Parinacota',1),
-	(3,'Iquique',2),
-	(4,'El Tamarugal',2),
-	(5,'Tocopilla',3),
-	(6,'El Loa',3),
-	(7,'Antofagasta',3),
-	(8,'Chañaral',4),
-	(9,'Copiapó',4),
-	(10,'Huasco',4),
-	(11,'Elqui',5),
-	(12,'Limarí',5),
-	(13,'Choapa',5),
- 	(14,'Petorca',6),
-	(15,'Los Andes',6),
- 	(16,'San Felipe de Aconcagua',6),
- 	(17,'Quillota',6),
-	(18,'Valparaiso',6),
-	(19,'San Antonio',6),
-	(20,'Isla de Pascua',6),
-	(21,'Marga Marga',6),
-	(22,'Chacabuco',7),
-	(23,'Santiago',7),
-	(24,'Cordillera',7),
-	(25,'Maipo',7),
-	(26,'Melipilla',7),
-	(27,'Talagante',7),
-	(28,'Cachapoal',8),
-	(29,'Colchagua',8),
-	(30,'Cardenal Caro',8),
-	(31,'Curicó',9),
-	(32,'Talca',9),
- 	(33,'Linares',9),
-	(34,'Cauquenes',9),
-	(35,'Diguillín',10),
-	(36,'Itata',10),
-	(37,'Punilla',10),
-	(38,'Bio Bío',11),
-	(39,'Concepción',11),
-	(40,'Arauco',11),
-	(41,'Malleco',12),
-	(42,'Cautín',12),
-	(43,'Valdivia',13),
-	(44,'Ranco',13),
-	(45,'Osorno',14),
-	(46,'Llanquihue',14),
-	(47,'Chiloé',14),
-	(48,'Palena',14),
-	(49,'Coyhaique',15),
-	(50,'Aysén',15),
-	(51,'General Carrera',15),
-	(52,'Capitán Prat',15),
-	(53,'Última Esperanza',16),
-	(54,'Magallanes',16),
-	(55,'Tierra del Fuego',16),
-	(56,'Antártica Chilena',16);
-
-
-DROP TABLE IF EXISTS `regiones`;
-
-CREATE TABLE `regiones` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `region` varchar(64) NOT NULL,
-  `abreviatura` varchar(4) NOT NULL,
-  `capital` varchar(64) NOT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=MyISAM AUTO_INCREMENT=16 DEFAULT CHARSET=utf8;
-
-INSERT INTO `regiones` (`id`,`region`,`abreviatura`,`capital`)
-VALUES
-	(1,'Arica y Parinacota','AP','Arica'),
-	(2,'Tarapacá','TA','Iquique'),
-	(3,'Antofagasta','AN','Antofagasta'),
-	(4,'Atacama','AT','Copiapó'),
-	(5,'Coquimbo','CO','La Serena'),
-	(6,'Valparaiso','VA','valparaíso'),
-	(7,'Metropolitana de Santiago','RM','Santiago'),
-	(8,'Libertador General Bernardo O\'Higgins','OH','Rancagua'),
-	(9,'Maule','MA','Talca'),
-	(10,'Ñuble','NB','Chillán'),
-	(11,'Biobío','BI','Concepción'),
-	(12,'La Araucanía','IAR','Temuco'),
-	(13,'Los Ríos','LR','Valdivia'),
-	(14,'Los Lagos','LL','Puerto Montt'),
-	(15,'Aysén del General Carlos Ibáñez del Campo','AI','Coyhaique'),
-	(16,'Magallanes y de la Antártica Chilena','MG','Punta Arenas');
-    
+-- ===============================
+-- TABLA: balsa
+-- ===============================
 DROP TABLE IF EXISTS `balsa`;
-    
-CREATE TABLE balsa (
-  IdBalsa INT AUTO_INCREMENT,
-  NombreBalsa VARCHAR(255),
-  Caracteristicas VARCHAR(1000),
-  IdComuna INT,
-  PRIMARY KEY (IdBalsa),
-  FOREIGN KEY (IdComuna) REFERENCES comunas(id)
+
+CREATE TABLE `balsa` (
+  `IdBalsa` INT NOT NULL AUTO_INCREMENT,
+  `NombreBalsa` VARCHAR(255),
+  `Caracteristicas` VARCHAR(1000),
+  `IdComuna` INT,
+  PRIMARY KEY (`IdBalsa`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8;
 
+INSERT INTO `balsa` VALUES
+(1,'Balsa Valpo','Balsa experimental',65);
 
+-- ===============================
+-- TABLA: sensor
+-- ===============================
+DROP TABLE IF EXISTS `sensor`;
+
+CREATE TABLE `sensor` (
+  `IdSensor` INT NOT NULL AUTO_INCREMENT,
+  `TipoSensor` VARCHAR(100),
+  `EsInterno` TINYINT(1) NOT NULL,
+  `IdBalsa` INT NOT NULL,
+  PRIMARY KEY (`IdSensor`)
+) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+
+INSERT INTO `sensor` VALUES
+(1,'DHT22',1,1),
+(2,'DHT22',0,1),
+(3,'DHT22',1,1);
+
+-- ===============================
+-- TABLA: medicion (SIN DATOS)
+-- ===============================
 DROP TABLE IF EXISTS `medicion`;
 
-CREATE TABLE medicion (
-  IdMedicion INT AUTO_INCREMENT,
-  Tiempo TIMESTAMP,
-  Temperatura FLOAT(6,3),
-  Humedad FLOAT(6,3),
-  IdBalsa INT,
-  PRIMARY KEY (IdMedicion),
-  FOREIGN KEY (IdBalsa) REFERENCES balsa(IdBalsa)
+CREATE TABLE `medicion` (
+  `IdMedicion` INT NOT NULL AUTO_INCREMENT,
+  `Tiempo` TIMESTAMP,
+  `Temperatura` FLOAT(6,3),
+  `Humedad` FLOAT(6,3),
+  `IdSensor` INT NOT NULL,
+  PRIMARY KEY (`IdMedicion`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8;
 
