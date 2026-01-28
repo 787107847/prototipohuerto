@@ -577,7 +577,7 @@
 				await checkMeta();
 				const elapsed = Date.now() - lastUpdateTime;
 
-				if (elapsed < 3000) {
+				if (elapsed < 11000) {
 					statusText.textContent = "🟢 Conectado";
 					statusText.style.color = "green";
 				} else if (elapsed < LOST_MS) {

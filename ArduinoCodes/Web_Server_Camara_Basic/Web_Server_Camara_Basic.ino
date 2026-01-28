@@ -1,18 +1,36 @@
+/* ESP32-S3-CAM -> WebSocket uploader (adaptive quality, 5s stable)
+   GOOUUU ESP32-S3-CAM (OV2640)
+*/
+
 #include "esp_camera.h"
 #include <WiFi.h>
-#include <WebServer.h>
+#include <WebSocketsClient.h>
 
-// 📶 CONFIGURA TU RED WiFi
-const char* ssid = "-----";
-const char* password = "-----";
+//
+// ------------- CONFIG ----------------
+//
+const char* ssid       = "MARI 2.0";
+const char* password   = "XLR54644";
 
-// 📷 CONFIGURACIÓN DE PINES PARA GOOUUU ESP32-S3-CAM
+const char* serverHost = "ecofloat.site";
+const uint16_t serverPort = 9876;
+
+// 🔴 INTERVALO DE ENVÍO: 5s
+const unsigned long SEND_INTERVAL_MS   = 5000UL;
+
+// 🔴 UMBRAL DE ADAPTACIÓN (clave para 5s)
+const unsigned long MAX_UPLOAD_TIME_MS = 4000UL;
+
+const size_t CHUNK_MAX = 120000;
+
+//
+// ------------- PINOUT GOOUUU ESP32-S3 ----------------
+//
 #define PWDN_GPIO_NUM    -1
 #define RESET_GPIO_NUM   -1
 #define XCLK_GPIO_NUM    15
 #define SIOD_GPIO_NUM    4
 #define SIOC_GPIO_NUM    5
-
 #define Y9_GPIO_NUM      16
 #define Y8_GPIO_NUM      17
 #define Y7_GPIO_NUM      18
@@ -25,119 +43,164 @@ const char* password = "-----";
 #define HREF_GPIO_NUM    7
 #define PCLK_GPIO_NUM    13
 
-WebServer server(80);
+//
+// ------------- VARIABLES ----------------
+//
+WebSocketsClient webSocket;
+bool wsConnected = false;
 
-// --- Función para mostrar video en vivo ---
-void handle_jpg_stream() {
-  WiFiClient client = server.client();
-  String response = "HTTP/1.1 200 OK\r\n";
-  response += "Content-Type: multipart/x-mixed-replace; boundary=frame\r\n\r\n";
-  server.sendContent(response);
+unsigned long lastSendMillis = 0;
+unsigned long lastPing = 0;
+unsigned long lastAdapt = 0;
 
-  while (client.connected()) {
-    camera_fb_t *fb = esp_camera_fb_get();
-    if (!fb) {
-      Serial.println("Error obteniendo frame");
-      continue;
-    }
+const unsigned long PING_INTERVAL = 10000UL;
 
-    String part = "--frame\r\nContent-Type: image/jpeg\r\n\r\n";
-    server.sendContent(part);
-    client.write(fb->buf, fb->len);
-    server.sendContent("\r\n");
+bool hasPSRAM = false;
+framesize_t target_framesize;
+int target_jpeg_quality;
+int fb_count_cfg;
 
-    esp_camera_fb_return(fb);
-    delay(50);
+//
+// ------------- WEBSOCKET EVENTS ----------------
+//
+void webSocketEvent(WStype_t type, uint8_t * payload, size_t length) {
+  if (type == WStype_CONNECTED) {
+    wsConnected = true;
+    Serial.println("🟢 WebSocket conectado");
+  }
+  else if (type == WStype_DISCONNECTED) {
+    wsConnected = false;
+    Serial.println("🔴 WebSocket desconectado");
   }
 }
 
-// Página principal simple con la vista del stream
-void handle_root() {
-  String html = "<html><head><title>ESP32-S3-CAM Stream</title></head><body>";
-  html += "<center><h2>Goouuu ESP32-S3-CAM Streaming</h2>";
-  html += "<img src='/stream' width='640'></center>";
-  html += "</body></html>";
-  server.send(200, "text/html", html);
+//
+// ------------- CAMERA INIT ----------------
+//
+void initCameraConfig() {
+  camera_config_t c;
+  c.ledc_channel = LEDC_CHANNEL_0;
+  c.ledc_timer   = LEDC_TIMER_0;
+
+  c.pin_d0 = Y2_GPIO_NUM; c.pin_d1 = Y3_GPIO_NUM;
+  c.pin_d2 = Y4_GPIO_NUM; c.pin_d3 = Y5_GPIO_NUM;
+  c.pin_d4 = Y6_GPIO_NUM; c.pin_d5 = Y7_GPIO_NUM;
+  c.pin_d6 = Y8_GPIO_NUM; c.pin_d7 = Y9_GPIO_NUM;
+
+  c.pin_xclk = XCLK_GPIO_NUM;
+  c.pin_pclk = PCLK_GPIO_NUM;
+  c.pin_vsync = VSYNC_GPIO_NUM;
+  c.pin_href = HREF_GPIO_NUM;
+  c.pin_sscb_sda = SIOD_GPIO_NUM;
+  c.pin_sscb_scl = SIOC_GPIO_NUM;
+  c.pin_pwdn = PWDN_GPIO_NUM;
+  c.pin_reset = RESET_GPIO_NUM;
+
+  c.xclk_freq_hz = 20000000;
+  c.pixel_format = PIXFORMAT_JPEG;
+  c.grab_mode = CAMERA_GRAB_LATEST;
+
+  hasPSRAM = psramFound();
+
+  if (hasPSRAM) {
+    Serial.println("✅ PSRAM detectada → XGA + calidad alta (modo 5s)");
+    target_framesize = FRAMESIZE_XGA;     // 🔴 clave
+    target_jpeg_quality = 10;
+    c.fb_location = CAMERA_FB_IN_PSRAM;
+    c.fb_count = 2;
+    fb_count_cfg = 2;
+  } else {
+    Serial.println("⚠️ Sin PSRAM → SVGA");
+    target_framesize = FRAMESIZE_SVGA;
+    target_jpeg_quality = 12;
+    c.fb_location = CAMERA_FB_IN_DRAM;
+    c.fb_count = 1;
+    fb_count_cfg = 1;
+  }
+
+  c.frame_size = target_framesize;
+  c.jpeg_quality = target_jpeg_quality;
+
+  if (esp_camera_init(&c) != ESP_OK) {
+    Serial.println("❌ Error cámara");
+    while (true) delay(1000);
+  }
 }
 
-// Inicializa el servidor HTTP
-void startCameraServer() {
-  server.on("/", handle_root);
-  server.on("/stream", handle_jpg_stream);
-  server.begin();
-  Serial.println("Servidor HTTP iniciado");
+//
+// ------------- SEND WITH CHUNKING ----------------
+//
+bool sendBinary(const uint8_t* data, size_t len) {
+  size_t sent = 0;
+  while (sent < len) {
+    size_t n = min(CHUNK_MAX, len - sent);
+    if (!webSocket.sendBIN((uint8_t*)(data + sent), n)) return false;
+    sent += n;
+    delay(10);
+  }
+  return true;
 }
 
+//
+// ------------- SETUP ----------------
+//
 void setup() {
   Serial.begin(115200);
-  Serial.setDebugOutput(true);
-  Serial.println();
-  Serial.println("🚀 Iniciando cámara Goouuu ESP32-S3-CAM...");
+  delay(200);
 
-  // Configuración de la cámara
-  camera_config_t config;
-  config.ledc_channel = LEDC_CHANNEL_0;
-  config.ledc_timer = LEDC_TIMER_0;
-  config.pin_d0 = Y2_GPIO_NUM;
-  config.pin_d1 = Y3_GPIO_NUM;
-  config.pin_d2 = Y4_GPIO_NUM;
-  config.pin_d3 = Y5_GPIO_NUM;
-  config.pin_d4 = Y6_GPIO_NUM;
-  config.pin_d5 = Y7_GPIO_NUM;
-  config.pin_d6 = Y8_GPIO_NUM;
-  config.pin_d7 = Y9_GPIO_NUM;
-  config.pin_xclk = XCLK_GPIO_NUM;
-  config.pin_pclk = PCLK_GPIO_NUM;
-  config.pin_vsync = VSYNC_GPIO_NUM;
-  config.pin_href = HREF_GPIO_NUM;
-  config.pin_sscb_sda = SIOD_GPIO_NUM;
-  config.pin_sscb_scl = SIOC_GPIO_NUM;
-  config.pin_pwdn = PWDN_GPIO_NUM;
-  config.pin_reset = RESET_GPIO_NUM;
-
-  config.xclk_freq_hz = 20000000;
-  config.frame_size = FRAMESIZE_VGA;
-  config.pixel_format = PIXFORMAT_JPEG;
-
-  if (psramFound()) {
-    config.fb_location = CAMERA_FB_IN_DRAM;
-    config.jpeg_quality = 15;
-    config.fb_count = 1;
-  } else {
-    config.fb_location = CAMERA_FB_IN_DRAM;
-    config.jpeg_quality = 15;
-    config.fb_count = 1;
-  }
-
-  // Inicializa la cámara
-  esp_err_t err = esp_camera_init(&config);
-  if (err != ESP_OK) {
-    Serial.printf("❌ Error al inicializar cámara: 0x%x\n", err);
-    if (err == 0x106) {
-      Serial.println("⚠️ Posible error de mapeo de pines o cámara desconectada.");
-    }
-    return;
-  }
-
-  Serial.println("✅ Cámara inicializada correctamente");
-
-  // Conexión WiFi
   WiFi.begin(ssid, password);
-  Serial.print("🔗 Conectando a WiFi");
   while (WiFi.status() != WL_CONNECTED) {
     delay(500);
     Serial.print(".");
   }
-  Serial.println("");
-  Serial.println("✅ WiFi conectado!");
-  Serial.print("🌐 Dirección IP: ");
-  Serial.println(WiFi.localIP());
+  Serial.println("\n✅ WiFi conectado");
 
-  // Iniciar servidor
-  startCameraServer();
-  Serial.printf("📸 Abre en tu navegador: http://%s\n", WiFi.localIP().toString().c_str());
+  initCameraConfig();
+
+  webSocket.begin(serverHost, serverPort, "/");
+  webSocket.onEvent(webSocketEvent);
+  webSocket.setReconnectInterval(5000);
+
+  lastSendMillis = millis();
 }
 
+//
+// ------------- LOOP ----------------
+//
 void loop() {
-  server.handleClient();
+  webSocket.loop();
+
+  if (millis() - lastPing > PING_INTERVAL && wsConnected) {
+    webSocket.sendTXT("ping");
+    lastPing = millis();
+  }
+
+  if (!wsConnected || WiFi.status() != WL_CONNECTED) return;
+  if (millis() - lastSendMillis < SEND_INTERVAL_MS) return;
+
+  camera_fb_t *fb = esp_camera_fb_get();
+  if (!fb) return;
+
+  unsigned long t0 = millis();
+  bool ok = sendBinary(fb->buf, fb->len);
+  unsigned long sendTime = millis() - t0;
+
+  Serial.printf("📸 %u bytes | %ums | Q=%d | FS=%d\n",
+                fb->len, sendTime, target_jpeg_quality, target_framesize);
+
+  esp_camera_fb_return(fb);
+
+  // 🔴 ADAPTACIÓN SUAVE (máx 1 vez cada 30s)
+  if (sendTime > MAX_UPLOAD_TIME_MS && millis() - lastAdapt > 30000) {
+    lastAdapt = millis();
+    Serial.println("⚠️ Upload lento → bajando calidad");
+
+    target_jpeg_quality = min(25, target_jpeg_quality + 2);
+
+    esp_camera_deinit();
+    delay(200);
+    initCameraConfig();
+  }
+
+  lastSendMillis = millis();
 }
