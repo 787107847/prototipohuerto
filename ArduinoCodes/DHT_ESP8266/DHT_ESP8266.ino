@@ -3,8 +3,9 @@
 #include <WebServer.h>
 
 // 📶 CONFIGURA TU RED WiFi
-const char* ssid = "Luismi";
-const char* password = "787107847";
+// No subir credenciales reales al repositorio: reemplazar localmente.
+const char* ssid = "TU_SSID";
+const char* password = "TU_PASSWORD";
 
 // 📷 CONFIGURACIÓN DE PINES PARA GOOUUU ESP32-S3-CAM
 #define PWDN_GPIO_NUM    -1

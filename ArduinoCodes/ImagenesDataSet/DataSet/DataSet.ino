@@ -3,8 +3,9 @@
 #include "esp_http_server.h"
 
 // ===== CONFIG WiFi =====
-const char* ssid = "TRUJILLO 2.4";
-const char* password = "787107847@";
+// No subir credenciales reales al repositorio: reemplazar localmente.
+const char* ssid = "TU_SSID";
+const char* password = "TU_PASSWORD";
 
 // ===== Pines Goouuu ESP32-S3-CAM =====
 #define PWDN_GPIO_NUM    -1

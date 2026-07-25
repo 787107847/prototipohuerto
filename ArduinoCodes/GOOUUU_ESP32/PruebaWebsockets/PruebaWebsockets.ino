@@ -11,16 +11,20 @@
 #include <time.h>
 
 // ===== CONFIG WiFi =====
-const char* ssid = "Galaxy A34 5G B4CC";
-const char* password = "787107847";
+// No subir credenciales reales al repositorio: reemplazar localmente.
+const char* ssid = "TU_SSID";
+const char* password = "TU_PASSWORD";
 
 // ===== CONFIG VPS WebSocket =====
 const char* serverIP = "ecofloat.site";  // dominio o IP
 const uint16_t serverPort = 9876;        // puerto WebSocket
 
+// Token compartido con stream_server.py (variable de entorno STREAM_TOKEN)
+const char* STREAM_TOKEN = "TU_STREAM_TOKEN";
+
 // ===== Seguridad HMAC (opcional) =====
 const bool USE_HMAC = true;              // poner false para desactivar
-const char* SECRET_KEY = "clave_super_secreta";
+const char* SECRET_KEY = "TU_CLAVE_HMAC";
 
 // ===== Pines ESP32-S3-CAM =====
 #define PWDN_GPIO_NUM    -1
@@ -148,7 +152,8 @@ void setup() {
   initCamera();
 
   // WebSocket
-  webSocket.begin(serverIP, serverPort, "/");
+  // El servidor exige el token compartido (STREAM_TOKEN) en la query string.
+  webSocket.begin(serverIP, serverPort, String("/?token=") + STREAM_TOKEN);
   webSocket.onEvent(webSocketEvent);
   webSocket.setReconnectInterval(5000); // reintentar cada 5s
 }

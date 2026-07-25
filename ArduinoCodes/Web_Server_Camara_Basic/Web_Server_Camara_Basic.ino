@@ -9,11 +9,15 @@
 //
 // ------------- CONFIG ----------------
 //
-const char* ssid       = "MARI 2.0";
-const char* password   = "XLR54644";
+// No subir credenciales reales al repositorio: reemplazar localmente.
+const char* ssid       = "TU_SSID";
+const char* password   = "TU_PASSWORD";
 
 const char* serverHost = "ecofloat.site";
 const uint16_t serverPort = 9876;
+
+// Token compartido con stream_server.py (variable de entorno STREAM_TOKEN)
+const char* STREAM_TOKEN = "TU_STREAM_TOKEN";
 
 // 🔴 INTERVALO DE ENVÍO: 5s
 const unsigned long SEND_INTERVAL_MS   = 5000UL;
@@ -157,7 +161,8 @@ void setup() {
 
   initCameraConfig();
 
-  webSocket.begin(serverHost, serverPort, "/");
+  // El servidor exige el token compartido (STREAM_TOKEN) en la query string.
+  webSocket.begin(serverHost, serverPort, String("/?token=") + STREAM_TOKEN);
   webSocket.onEvent(webSocketEvent);
   webSocket.setReconnectInterval(5000);
 

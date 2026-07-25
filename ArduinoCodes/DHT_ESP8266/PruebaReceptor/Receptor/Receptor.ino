@@ -12,6 +12,8 @@ const char* password = "*****";
 const char* server = "**********";
 const int httpsPort = 443; //Generalmente es el 443, pero reemplazar en caso de ser necesario
 const char* apiPath = "*********";
+// Clave compartida con test_data.php (config.php -> api_key)
+const char* API_KEY = "TU_API_KEY";
 
 // ================= ESP-NOW DATA =================
 // Está pensado para recibir los datos de temperatura (t) y humedad (h) de 3 sensores DHT22
@@ -67,6 +69,8 @@ void onReceive(const esp_now_recv_info_t *info,
 void sendToAPI(float t, float h, int idSensor) {
 
   WiFiClientSecure client;
+  // TODO: reemplazar por client.setCACert(rootCA) con el certificado del servidor.
+  // setInsecure() desactiva la validación TLS y permite ataques MITM.
   client.setInsecure();
 
   Serial.printf("🌐 Enviando a API → Sensor ID %d\n", idSensor);
@@ -89,6 +93,7 @@ void sendToAPI(float t, float h, int idSensor) {
   client.println("User-Agent: ESP32-S3");
   client.println("Connection: close");
   client.println("Content-Type: application/x-www-form-urlencoded");
+  client.println("X-Api-Key: " + String(API_KEY));
   client.print("Content-Length: ");
   client.println(postData.length());
   client.println();

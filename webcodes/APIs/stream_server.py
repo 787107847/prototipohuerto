@@ -7,6 +7,8 @@ import cv2
 import numpy as np
 from tflite_runtime.interpreter import Interpreter
 import json
+import hmac
+import urllib.parse
 
 # Rutas
 LAST_FRAME_FILE = "/var/www/ecofloat.site/last_frame.jpg"
@@ -16,6 +18,13 @@ TMP_META = META_FILE + ".tmp"
 
 MODEL_PATH = "/var/www/ecofloat.site/ai/model.lite"
 LABELS_PATH = "/var/www/ecofloat.site/ai/labels.json"
+
+# Seguridad: token compartido que debe enviar el dispositivo y tamaño máximo de frame.
+# El token viaja como query string (?token=...) o cabecera X-Api-Key.
+STREAM_TOKEN = os.environ.get("STREAM_TOKEN", "")
+BIND_HOST = os.environ.get("STREAM_BIND", "0.0.0.0")
+BIND_PORT = int(os.environ.get("STREAM_PORT", "9876"))
+MAX_FRAME_BYTES = int(os.environ.get("STREAM_MAX_FRAME_BYTES", str(2 * 1024 * 1024)))
 
 # Cargar modelo TFLite
 interpreter = Interpreter(model_path=MODEL_PATH)
@@ -62,11 +71,32 @@ def infer_frame(img):
         print("Error en inferencia:", e)
         return img
 
+def is_authorized(websocket):
+    if not STREAM_TOKEN:
+        return False
+    request = getattr(websocket, "request", None)
+    headers = request.headers if request is not None else websocket.request_headers
+    path = request.path if request is not None else websocket.path
+    header_token = headers.get("X-Api-Key") or ""
+    query = urllib.parse.urlparse(path).query
+    query_token = urllib.parse.parse_qs(query).get("token", [""])[0]
+    return hmac.compare_digest(header_token, STREAM_TOKEN) or hmac.compare_digest(query_token, STREAM_TOKEN)
+
+
 async def handler(websocket):
+    if not is_authorized(websocket):
+        print("⛔ Cliente rechazado (token inválido o STREAM_TOKEN sin configurar)")
+        await websocket.close(code=1008, reason="unauthorized")
+        return
+
     print("📡 Cliente conectado")
     try:
         async for message in websocket:
             try:
+                if not isinstance(message, (bytes, bytearray)) or len(message) > MAX_FRAME_BYTES:
+                    print("⚠️ Frame descartado (tipo o tamaño inválido)")
+                    continue
+
                 # Guardar frame original
                 tmp_img = LAST_FRAME_FILE + ".tmp"
                 with open(tmp_img, "wb") as f:
@@ -91,8 +121,10 @@ async def handler(websocket):
         print("Conexión cerrada:", e)
 
 async def main():
-    async with websockets.serve(handler, "0.0.0.0", 9876):
-        print("🌐 Servidor WebSocket activo en puerto 9876")
+    if not STREAM_TOKEN:
+        print("⚠️ STREAM_TOKEN no está definido: se rechazarán todas las conexiones.")
+    async with websockets.serve(handler, BIND_HOST, BIND_PORT, max_size=MAX_FRAME_BYTES):
+        print(f"🌐 Servidor WebSocket activo en {BIND_HOST}:{BIND_PORT}")
         await asyncio.Future()  # corre por siempre
 
 if __name__ == "__main__":
