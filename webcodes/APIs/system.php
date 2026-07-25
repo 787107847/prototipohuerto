@@ -1,20 +1,8 @@
 <?php
-//Reemplazar con los datos de tu BBBDD
-$hostname = "*****";
-$username = "****";
-$password = "****";
-$database = "****";
-$conn = mysqli_connect($hostname, $username, $password, $database);
+require_once __DIR__ . '/db.php';
 
-if (!$conn) {
-    die("<p>Conexión fallida: " . mysqli_connect_error() . "</p>");
-}
-
-mysqli_query($conn, "SET time_zone = '-03:00'");
-
-
-// Zona horaria Chile (maneja horario de verano automáticamente)
-date_default_timezone_set('America/Santiago');
+$conn = db_connect();
+db_use_chile_timezone($conn);
 
 $sql = "
 SELECT 
