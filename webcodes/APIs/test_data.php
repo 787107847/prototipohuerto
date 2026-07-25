@@ -1,15 +1,7 @@
-<?php 
-//Reemplazar con los datos de tu BBBDD
-$hostname = "*****";
-$username = "****";
-$password = "****";
-$database = "****";
+<?php
+require_once __DIR__ . '/db.php';
 
-$conn = mysqli_connect($hostname, $username, $password, $database);
-
-if (!$conn) {
-    die("Connection failed: " . mysqli_connect_error());
-}
+$conn = db_connect();
 
 
 if (

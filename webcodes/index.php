@@ -18,6 +18,7 @@
 	<script src="js/jquery.min.js"></script>
 	<script src="js/skel.min.js"></script>
 	<script src="js/init.js"></script>
+	<script src="js/form-utils.js"></script>
 	<script src="https://www.google.com/recaptcha/api.js" async defer></script>
 	<noscript>
 		<link rel="stylesheet" href="css/skel-noscript.css" />
@@ -504,29 +505,6 @@
 			setInterval(table, 3000); // llamadas periódicas cada 3 segundos
 		</script>
 
-		<!-- Validador de correo-->
-		<script>
-			document.addEventListener("DOMContentLoaded", function () {
-				const form = document.querySelector("form");
-				const emailInput = document.getElementById("email");
-				const errorMsg = document.getElementById("email-error");
-
-				form.addEventListener("submit", function (e) {
-					const emailValue = emailInput.value.trim();
-					const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/; // patrón simple pero efectivo
-
-					if (!emailRegex.test(emailValue)) {
-						e.preventDefault(); // Detiene el envío
-						errorMsg.style.display = "block";
-						emailInput.style.borderColor = "#ff5555";
-					} else {
-						errorMsg.style.display = "none";
-						emailInput.style.borderColor = "";
-					}
-				});
-			});
-		</script>
-
 		<!-- Script Video -->
 		<script>
 			const img = document.getElementById('stream');
@@ -617,18 +595,13 @@
 			form.addEventListener("submit", function (e) {
 				e.preventDefault(); // no recargar la página
 
-				// Validación rápida de email (ya tienes una arriba, esta es por si acaso)
-				const emailValue = emailInput.value.trim();
-				const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-				if (!emailRegex.test(emailValue)) {
-				errorMsg.style.display = "block";
-				emailInput.style.borderColor = "#ff5555";
+				// Validación de email (js/form-utils.js)
+				if (!isValidEmail(emailInput.value)) {
+				setEmailError(emailInput, errorMsg, true);
 				showToast("Por favor ingresa un correo válido.", false);
 				return;
-				} else {
-				errorMsg.style.display = "none";
-				emailInput.style.borderColor = "";
 				}
+				setEmailError(emailInput, errorMsg, false);
 
 				const formData = new FormData(form);
 
