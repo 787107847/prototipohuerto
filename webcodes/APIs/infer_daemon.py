@@ -100,6 +100,8 @@ def main():
 
             img = cv2.imread(FRAME_PATH)
             if img is None:
+                print(f"⚠️ No se pudo leer el frame: {FRAME_PATH}")
+                time.sleep(0.1)
                 continue
 
             result = infer_frame(img)

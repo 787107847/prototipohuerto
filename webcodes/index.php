@@ -490,10 +490,19 @@
 
 				const xhttp = new XMLHttpRequest();
 				xhttp.onload = function () {
-					document.getElementById("table").innerHTML = this.responseText;
+					if (this.status >= 200 && this.status < 300) {
+						document.getElementById("table").innerHTML = this.responseText;
+					} else {
+						console.error("system.php respondió con estado", this.status);
+						document.getElementById("table").innerHTML =
+							'<p>Error al cargar las mediciones (código ' + this.status + ').</p>';
+					}
 					fetching = false;
 				};
 				xhttp.onerror = function () {
+					console.error("Error de red al solicitar system.php");
+					document.getElementById("table").innerHTML =
+						'<p>No se pudieron cargar las mediciones. Revisa tu conexión.</p>';
 					fetching = false;
 				};
 				xhttp.open("GET", "system.php");
@@ -636,7 +645,14 @@
 				method: "POST",
 				body: formData
 				})
-				.then(r => r.json())
+				.then(r => r.text().then(text => {
+				try {
+					return JSON.parse(text);
+				} catch (e) {
+					// El servidor no devolvió JSON (p. ej. error 500 con HTML).
+					throw new Error("Respuesta inválida del servidor (" + r.status + ")");
+				}
+				}))
 				.then(data => {
 				if (data.ok) {
 					showToast(data.msg, true);
@@ -645,8 +661,9 @@
 					showToast(data.msg || "Error al enviar el mensaje.", false);
 				}
 				})
-				.catch(() => {
-				showToast("Error Captcha.", false);
+				.catch((err) => {
+				console.error("Error al enviar el formulario:", err);
+				showToast("No se pudo enviar el mensaje. Intenta nuevamente.", false);
 				});
 			});
 			});
