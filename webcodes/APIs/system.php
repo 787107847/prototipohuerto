@@ -1,14 +1,8 @@
 <?php
-//Reemplazar con los datos de tu BBBDD
-$hostname = "*****";
-$username = "****";
-$password = "****";
-$database = "****";
-$conn = mysqli_connect($hostname, $username, $password, $database);
+// Las credenciales se cargan desde config.php (no versionado) o variables de entorno.
+require_once __DIR__ . '/config_loader.php';
 
-if (!$conn) {
-    die("<p>Conexión fallida: " . mysqli_connect_error() . "</p>");
-}
+$conn = ecofloat_db();
 
 mysqli_query($conn, "SET time_zone = '-03:00'");
 
@@ -63,12 +57,12 @@ if ($result && mysqli_num_rows($result) > 0) {
 
         echo '
         <tr>
-            <td>' . $row["IdSensor"] . '</td>
+            <td>' . htmlspecialchars((string) $row["IdSensor"], ENT_QUOTES, 'UTF-8') . '</td>
             <td>' . $interno . '</td>
-            <td>' . $row["IdBalsa"] . '</td>
-            <td>' . $tiempo . '</td>
-            <td>' . $temperatura . ' °C</td>
-            <td>' . $humedad . ' %</td>
+            <td>' . htmlspecialchars((string) $row["IdBalsa"], ENT_QUOTES, 'UTF-8') . '</td>
+            <td>' . htmlspecialchars($tiempo, ENT_QUOTES, 'UTF-8') . '</td>
+            <td>' . htmlspecialchars((string) $temperatura, ENT_QUOTES, 'UTF-8') . ' °C</td>
+            <td>' . htmlspecialchars((string) $humedad, ENT_QUOTES, 'UTF-8') . ' %</td>
         </tr>
         ';
     }
