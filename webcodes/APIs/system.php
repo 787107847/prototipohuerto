@@ -32,7 +32,14 @@ LIMIT 6
 
 $result = mysqli_query($conn, $sql);
 
-if ($result && mysqli_num_rows($result) > 0) {
+if ($result === false) {
+    http_response_code(500);
+    echo "<p>Error al consultar las mediciones: " . htmlspecialchars(mysqli_error($conn)) . "</p>";
+    mysqli_close($conn);
+    exit;
+}
+
+if (mysqli_num_rows($result) > 0) {
 
     echo '
 <div class="table-responsive-sm">

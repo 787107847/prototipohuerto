@@ -78,6 +78,8 @@ async def handler(websocket):
                 if img is not None:
                     out = infer_frame(img)
                     cv2.imwrite(LAST_FRAME_INFER, out)
+                else:
+                    print("⚠️ No se pudo decodificar el frame recibido (imdecode devolvió None)")
 
                 # Actualizar meta (timestamp)
                 ts = str(int(time.time() * 1000))
